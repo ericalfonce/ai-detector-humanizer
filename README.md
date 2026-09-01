@@ -6,8 +6,11 @@ Open-source, dependency-light AI-text detector and writing-quality humanizer.
   external API calls.
 - **`api/`** — FastAPI wrapper around `core`.
 - **`cli.py`** — Click command-line interface.
-- **`web/`** — plain HTML/JS SPA (no build step) against the local API.
+- **`web/`** — single-page app, single file (`web/index.html`), Tailwind +
+  Flowbite via CDN, no build step, against the local API.
 - **`extension/`** — Chrome Manifest V3 popup against the local API.
+- **`eval/`** — evaluation harness for tuning the detector against labeled
+  ground truth only (see [Evaluation](#evaluation)).
 - **`tests/`** — pytest suite.
 
 ## What it does
@@ -87,19 +90,50 @@ python cli.py humanize --file draft.txt --out cleaned.txt --contraction-rate 0.7
 
 ### 3. Web app
 
-Start the API (step 1), then open `web/index.html` in a browser (no build step).
-Or serve it:
+Start the API (step 1), then serve the single-file SPA (`web/index.html`, no
+build step):
 
 ```
 python -m http.server 8080 --directory web
 ```
 
-Then visit <http://localhost:8080>.
+Then visit <http://localhost:8080>. The app calls the local API from
+`web/index.html` — the base URL is the single `API_BASE` constant in the inline
+script.
 
 ### 4. Chrome extension
 
 See `extension/README.md` — load the `extension/` folder unpacked at
 `chrome://extensions` with Developer mode on (API must be running).
+
+## Evaluation
+
+`eval/run_eval.py` measures `core.detect()` against labeled samples so weights
+can be tuned from **ground truth only** — never against an external tool's
+score (research shows perplexity-based commercial detectors have a ~61%
+false-positive rate on non-native/formal English; that is the failure mode we
+avoid, not a target).
+
+```
+# Seed samples live in eval/samples/{human,ai} (currently placeholders marked
+# "REPLACE WITH REAL SAMPLE" — swap in real labeled text before trusting results).
+python -m eval.run_eval            # summary table -> eval/report.md (gitignored)
+python -m eval.run_eval --verbose  # also print full signal breakdown per sample
+```
+
+See `eval/README.md` for defaults/assumptions. The balance between competing
+signals should be tuned manually from the report; the harness does not modify
+`core/detector.py`.
+
+### Optional perplexity signal (sketch)
+
+`core/perplexity_signal.py` stubs an optional perplexity feature and currently
+raises `NotImplementedError`. To use it later, install the optional ML deps
+separately — `pip install -r requirements.txt` works without them:
+
+```
+pip install -r requirements-optional.txt   # torch + transformers
+```
 
 ## Tests
 

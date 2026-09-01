@@ -4,50 +4,284 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Detector + Humanizer</title>
-<link rel="stylesheet" href="style.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.5.1/flowbite.min.css" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.5.1/flowbite.min.js"></script>
 </head>
-<body>
-<main class="container">
-  <h1>AI Detector + Humanizer</h1>
-  <p class="subtitle">Heuristic screen: flags common machine-writing tells and helps clean up stilted drafts.</p>
+<body class="bg-gray-100 text-gray-900">
 
-  <textarea id="input" rows="12" placeholder="Paste or type text here, then click Detect or Humanize..."></textarea>
+<div class="flex flex-col items-center justify-start min-h-screen px-4 py-10">
+  <div class="w-full max-w-2xl">
 
-  <div class="actions">
-    <button id="detectBtn">Detect</button>
-    <button id="humanizeBtn">Humanize</button>
+    <header class="text-center mb-6">
+      <h1 class="text-3xl font-bold text-gray-900">AI Detector + Humanizer</h1>
+      <p class="mt-1 text-sm text-gray-500">Heuristic tool &mdash; not proof of AI authorship</p>
+    </header>
+
+    <section class="bg-white border border-gray-200 rounded-lg shadow-md p-6">
+      <label for="text-input" class="block mb-2 text-sm font-medium text-gray-900">Your text</label>
+      <textarea id="text-input" rows="8"
+        class="block w-full p-2.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+        placeholder="Paste or type text here, then click Detect or Humanize..."></textarea>
+
+      <div class="flex items-center gap-3 mt-4">
+        <button id="detect-btn" type="button"
+          class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none">
+          Detect
+        </button>
+        <button id="humanize-btn" type="button"
+          class="text-blue-700 hover:text-white border border-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none">
+          Humanize
+        </button>
+        <div id="spinner" class="hidden items-center text-gray-500 text-sm" role="status">
+          <svg aria-hidden="true" class="w-5 h-5 mr-2 text-gray-300 animate-spin fill-blue-600" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor"/>
+            <path d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z" fill="currentFill"/>
+          </svg>
+          <span>Working...</span>
+        </div>
+      </div>
+
+      <div id="error-alert" class="hidden items-center p-4 mb-4 mt-4 text-sm text-red-800 rounded-lg bg-red-50" role="alert">
+        <svg class="flex-shrink-0 inline w-4 h-4 mr-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z" fill="currentColor"/>
+        </svg>
+        <span class="sr-only">Error</span>
+        <span>Can't reach the API &mdash; is it running on localhost:8000?</span>
+      </div>
+      <div id="warn-alert" class="hidden items-center p-4 mb-4 mt-4 text-sm text-yellow-800 rounded-lg bg-yellow-50" role="alert">
+        <svg class="flex-shrink-0 inline w-4 h-4 mr-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z" fill="currentColor"/>
+        </svg>
+        <span id="warn-text">Please enter some text first.</span>
+      </div>
+    </section>
+
+    <section id="result-card" class="hidden mt-6 bg-white border border-gray-200 rounded-lg shadow-md p-6">
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">Detection Result</h2>
+
+      <div class="flex flex-col items-center">
+        <svg id="gauge" width="220" height="130" viewBox="0 0 200 130" aria-label="AI likelihood gauge">
+          <path d="M 12 100 A 88 88 0 0 1 72.81 16.31" fill="none" stroke="#22c55e" stroke-width="16" stroke-linecap="round"/>
+          <path d="M 72.81 16.31 A 88 88 0 0 1 151.73 28.81" fill="none" stroke="#f59e0b" stroke-width="16" stroke-linecap="round"/>
+          <path d="M 151.73 28.81 A 88 88 0 0 1 188 100" fill="none" stroke="#ef4444" stroke-width="16" stroke-linecap="round"/>
+          <line id="needle" x1="100" y1="100" x2="170" y2="100" stroke="#374151" stroke-width="3" stroke-linecap="round" transform="rotate(180 100 100)"/>
+          <circle cx="100" cy="100" r="5" fill="#374151"/>
+          <text id="score-text" x="100" y="118" text-anchor="middle" font-size="22" font-weight="700" fill="#22c55e">0</text>
+        </svg>
+
+        <div id="verdict-badge" class="inline-flex items-center px-3 py-1 mt-1 text-sm font-medium rounded bg-green-100 text-green-800">likely human</div>
+
+        <div class="flex w-full max-w-sm justify-between mt-4 text-xs text-gray-600">
+          <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#22c55e"></span>likely human</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#f59e0b"></span>mixed</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#ef4444"></span>likely AI</span>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <h3 class="text-sm font-semibold text-gray-700 mb-2">Flagged phrases</h3>
+        <ul id="flagged-list" class="list-disc list-inside text-sm text-gray-700 space-y-1"></ul>
+      </div>
+
+      <div class="mt-6">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">Signals</h3>
+        <div id="signals" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <section id="humanize-card" class="hidden mt-6 bg-white border border-gray-200 rounded-lg shadow-md p-6">
+      <h2 class="text-lg font-semibold text-gray-900 mb-3">Humanized Output</h2>
+      <div class="flex items-center gap-3 mb-3">
+        <span id="before-badge" class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">before</span>
+        <span class="text-gray-400">&rarr;</span>
+        <span id="after-badge" class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">after</span>
+      </div>
+      <textarea id="humanize-output" readonly rows="8"
+        class="block w-full p-2.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"></textarea>
+      <button id="copy-btn" type="button"
+        class="mt-3 text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 focus:outline-none">
+        Copy to clipboard
+      </button>
+    </section>
+
   </div>
+</div>
 
-  <div id="status" class="status" hidden></div>
+<script>
+// Single configurable constant for the API base URL.
+const API_BASE = "http://localhost:8000";
 
-  <section id="detectSection" hidden>
-    <h2>Detection Result</h2>
-    <div class="score-line">
-      <span id="scoreValue" class="score-value"></span>
-      <span id="verdict" class="verdict"></span>
-    </div>
-    <div class="scorebar">
-      <div id="scoreFill" class="score-fill"></div>
-    </div>
-    <div class="legend"><span class="lg">likely human</span><span class="ly">mixed</span><span class="lr">likely AI</span></div>
-    <h3>Flagged phrases</h3>
-    <ul id="flaggedList"></ul>
-    <h3>Signals</h3>
-    <ul id="signalList"></ul>
-  </section>
+const SIGNAL_LABELS = {
+  cliche_phrases: "Stock phrases",
+  filler_density: "Filler density",
+  sentence_uniformity: "Sentence uniformity",
+  contraction_rate: "Contraction rate",
+  em_dash_rate: "Em-dash overuse",
+  triadic_lists: "Triadic lists"
+};
 
-  <section id="humanizeSection" hidden>
-    <h2>Humanized Output</h2>
-    <div class="scores">Before: <b id="beforeScore"></b> &nbsp; After: <b id="afterScore"></b></div>
-    <pre id="humanizedOutput" class="output"></pre>
-  </section>
+const inputEl = document.getElementById("text-input");
+const detectBtn = document.getElementById("detect-btn");
+const humanizeBtn = document.getElementById("humanize-btn");
+const spinnerEl = document.getElementById("spinner");
+const errorAlert = document.getElementById("error-alert");
+const warnAlert = document.getElementById("warn-alert");
+const resultCard = document.getElementById("result-card");
+const humanizeCard = document.getElementById("humanize-card");
+const needle = document.getElementById("needle");
+const scoreText = document.getElementById("score-text");
+const verdictBadge = document.getElementById("verdict-badge");
+const flaggedList = document.getElementById("flagged-list");
+const signalsEl = document.getElementById("signals");
+const outputEl = document.getElementById("humanize-output");
+const beforeBadge = document.getElementById("before-badge");
+const afterBadge = document.getElementById("after-badge");
+const copyBtn = document.getElementById("copy-btn");
 
-  <footer class="disclaimer">
-    Disclaimer: this is a heuristic, not proof of authorship. Expect false
-    positives on formulaic human writing. The humanizer is for cleaning up your
-    own drafts, not for evading disclosure requirements.
-  </footer>
-</main>
-<script src="app.js"></script>
+function bandColor(w) {
+  if (w < 40) return "#22c55e";
+  if (w <= 70) return "#f59e0b";
+  return "#ef4444";
+}
+
+function hide(el) { el.classList.add("hidden"); }
+function show(el) { el.classList.remove("hidden"); }
+
+function setBusy(busy) {
+  detectBtn.disabled = busy;
+  humanizeBtn.disabled = busy;
+  if (busy) { spinnerEl.classList.remove("hidden"); spinnerEl.classList.add("flex"); }
+  else { spinnerEl.classList.add("hidden"); spinnerEl.classList.remove("flex"); }
+}
+
+async function apiCall(path, payload) {
+  const res = await fetch(API_BASE + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+function renderGauge(score) {
+  // needle angle: 0 = left (likely human) -> up (mixed) -> right (likely AI)
+  const deg = 180 + (score / 100) * 180;
+  needle.setAttribute("transform", "rotate(" + deg + " 100 100)");
+  needle.setAttribute("stroke", bandColor(score));
+  scoreText.textContent = score;
+  scoreText.setAttribute("fill", bandColor(score));
+}
+
+function renderVerdict(score, verdict) {
+  let cls, text;
+  if (score < 40) { cls = "bg-green-100 text-green-800"; text = verdict || "likely human"; }
+  else if (score <= 70) { cls = "bg-yellow-100 text-yellow-800"; text = verdict || "mixed"; }
+  else { cls = "bg-red-100 text-red-800"; text = verdict || "likely AI"; }
+  verdictBadge.className = "inline-flex items-center px-3 py-1 mt-1 text-sm font-medium rounded " + cls;
+  verdictBadge.textContent = text;
+}
+
+function renderDetect(data) {
+  renderGauge(data.score);
+  renderVerdict(data.score, data.verdict);
+
+  flaggedList.innerHTML = "";
+  const phrases = data.flagged_phrases || [];
+  if (phrases.length === 0 || (phrases.length === 1 && !phrases[0].phrase)) {
+    const li = document.createElement("li");
+    li.textContent = "No stock phrases flagged.";
+    flaggedList.appendChild(li);
+  } else {
+    phrases.forEach((fp) => {
+      const li = document.createElement("li");
+      li.textContent = '"' + fp.phrase + '" (x' + fp.count + ')';
+      flaggedList.appendChild(li);
+    });
+  }
+
+  signalsEl.innerHTML = "";
+  Object.entries(data.signals || {}).forEach(([key, value]) => {
+    const w = Math.max(0, Math.min(100, Number(value) || 0));
+    const row = document.createElement("div");
+    row.className = "flex items-center gap-3";
+
+    const label = document.createElement("span");
+    label.className = "w-36 text-sm text-gray-700";
+    label.textContent = SIGNAL_LABELS[key] || key;
+
+    const track = document.createElement("div");
+    track.className = "flex-1 h-2 bg-gray-200 rounded-full overflow-hidden";
+    const fill = document.createElement("div");
+    fill.className = "h-2 rounded-full";
+    fill.style.width = w + "%";
+    fill.style.background = bandColor(w);
+    track.appendChild(fill);
+
+    const num = document.createElement("span");
+    num.className = "w-12 text-right text-sm tabular-nums text-gray-700";
+    num.textContent = value;
+
+    row.append(label, track, num);
+    signalsEl.appendChild(row);
+  });
+
+  show(resultCard);
+  hide(humanizeCard);
+}
+
+function renderHumanize(data) {
+  outputEl.value = data.result || "";
+  beforeBadge.textContent = "before: " + data.score_before;
+  afterBadge.textContent = "after: " + data.score_after;
+  afterBadge.className = "inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium " +
+    (data.score_after <= 70 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800");
+  show(humanizeCard);
+  hide(resultCard);
+}
+
+async function runDetect() {
+  const text = inputEl.value.trim();
+  if (!text) { show(warnAlert); return; }
+  hide(errorAlert); hide(warnAlert);
+  setBusy(true);
+  try {
+    const data = await apiCall("/detect", { text });
+    renderDetect(data);
+  } catch (e) {
+    show(errorAlert);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function runHumanize() {
+  const text = inputEl.value.trim();
+  if (!text) { show(warnAlert); return; }
+  hide(errorAlert); hide(warnAlert);
+  setBusy(true);
+  try {
+    const data = await apiCall("/humanize", { text });
+    renderHumanize(data);
+  } catch (e) {
+    show(errorAlert);
+  } finally {
+    setBusy(false);
+  }
+}
+
+copyBtn.addEventListener("click", () => {
+  if (!outputEl.value) return;
+  navigator.clipboard.writeText(outputEl.value).then(() => {
+    const old = copyBtn.textContent;
+    copyBtn.textContent = "Copied!";
+    setTimeout(() => { copyBtn.textContent = old; }, 1500);
+  }).catch(() => {});
+});
+
+detectBtn.addEventListener("click", runDetect);
+humanizeBtn.addEventListener("click", runHumanize);
+</script>
 </body>
 </html>
