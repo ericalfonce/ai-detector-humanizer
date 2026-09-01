@@ -1,0 +1,6 @@
+# Optional ML deps for the (future) perplexity signal.
+# Not required for the base project; `pip install -r requirements.txt` works
+# without these. Install only if you want core/perplexity_signal.py:
+#   pip install -r requirements-optional.txt
+torch
+transformers

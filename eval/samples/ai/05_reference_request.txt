@@ -1,0 +1,29 @@
+REPLACE WITH REAL SAMPLE
+Category: formal_letter
+This text is a placeholder for a raw (unedited) AI-generated sample on a formal/letter topic.
+
+Subject: Request for Character Reference
+
+Dear Mr. Chen,
+
+I am writing to formally request that you provide a character reference
+on my behalf in support of my application for a new employment
+opportunity. Having served under your supervision as a warehouse
+assistant during 2020, I believe you are uniquely positioned to attest
+to my professional capabilities and personal integrity.
+
+During my tenure at the warehouse, I was entrusted with responsibilities
+pertaining to the inspection and verification of incoming goods, as
+well as the meticulous maintenance of delivery documentation. I
+consistently executed these duties with diligence and adherence to
+established procedures, and I departed the organization amicably to
+pursue further academic studies.
+
+It is essential to underscore that my decision to leave was entirely
+unrelated to any workplace concerns. I am confident that a reference
+from you would significantly bolster my candidacy. I would be deeply
+grateful for your favorable consideration and shall gladly provide any
+details required. Thank you kindly for your time and assistance.
+
+Yours sincerely,
+[Name]

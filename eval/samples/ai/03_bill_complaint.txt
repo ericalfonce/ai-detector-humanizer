@@ -1,0 +1,30 @@
+REPLACE WITH REAL SAMPLE
+Category: formal_letter
+This text is a placeholder for a raw (unedited) AI-generated sample on a formal/letter topic.
+
+Subject: Formal Complaint Regarding Billing Discrepancy
+
+Dear Customer Service Department,
+
+I am writing to formally lodge a complaint regarding a significant
+discrepancy in my most recent electricity bill. The charges reflected
+on my current invoice are approximately twice the amount of my previous
+monthly statement, despite there being no corresponding change in my
+consumption patterns or household appliance usage.
+
+Upon conducting a thorough investigation, I confirmed that the meter
+reading on my bill corresponds exactly to the current reading on my
+meter. This indicates that the discrepancy may stem from an internal
+system error or an inadvertent application of an incorrect tariff to my
+account. I would appreciate it if you could conduct a comprehensive
+review of my billing history to identify the root cause of this issue.
+
+As a loyal customer of five years with an exemplary payment record, I
+respectfully request that this matter be rectified with urgency. In
+today's fast-paced digital environment, accurate and transparent
+billing is paramount to maintaining customer trust. I eagerly await
+your response and appreciate your cooperation in resolving this matter
+expeditiously.
+
+Sincerely,
+[Name]

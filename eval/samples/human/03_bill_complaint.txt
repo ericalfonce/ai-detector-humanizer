@@ -1,0 +1,25 @@
+REPLACE WITH REAL SAMPLE
+Category: formal_esl
+This text is a placeholder for a real human-written formal/ESL sample.
+
+Subject: Complaint about Electricity Bill
+
+Dear Customer Service,
+
+I am writing to complain about my electricity bill for this month. The
+amount is much higher than usual and I do not understand why. Last
+month my bill was forty thousand shillings, but this month it is eighty
+thousand shillings. I have not changed anything in my house and I use
+the same appliances as before.
+
+I checked my meter and I wrote down the reading. The meter says the
+same number as the one on my bill, so I think the problem is not with
+the meter. Maybe there is an error in the system, or maybe the new
+tariff was applied to my account by mistake.
+
+I have been your customer for five years and I always pay on time.
+Please check my account and tell me why the bill is so high. I would
+like you to correct it if there is an error. Thank you for your help.
+
+Sincerely,
+Hamis Mohamed

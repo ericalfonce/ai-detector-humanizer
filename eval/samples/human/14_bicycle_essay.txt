@@ -1,0 +1,25 @@
+REPLACE WITH REAL SAMPLE
+Category: essay
+This text is a placeholder for a real human-written native essay sample.
+
+The bicycle has a strange reputation. We treat it as either a child's
+toy to be outgrown or a serious machine for serious athletes, when in
+fact its real genius lies in being neither. Between those two extremes
+is the ordinary commuter who simply wants to get across town and finds
+that two wheels and a chain do the job better than anything with a
+motor, at least for the last few kilometres of any journey.
+
+What amazes me is how little the basic design has changed in over a
+century. An engineer from 1890 would recognize the modern bicycle
+immediately, and that is not a sign of technological laziness. It is a
+sign that the problem was mostly solved a long time ago. Trains and
+cars are constantly being redesigned because they are answers to a
+moving target. The bicycle solved a quieter problem, the one of moving
+one person a short distance cheaply, so cleanly that we have not needed
+to solve it again.
+
+I am not proposing that we all abandon our cars tomorrow. Cities are
+too built around them for that to make any sense. But it is worth
+noticing that the most durable machine on our roads is also the one we
+spend the least time arguing about, and there is a lesson in that
+stability somewhere.

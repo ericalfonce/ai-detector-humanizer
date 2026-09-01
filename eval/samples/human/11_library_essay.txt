@@ -1,0 +1,26 @@
+REPLACE WITH REAL SAMPLE
+Category: essay
+This text is a placeholder for a real human-written native essay sample.
+
+The role of public libraries in modern life is easy to overlook, yet
+they quietly do more than people give them credit for. On the surface
+they are buildings full of books, but in practice they serve as a rare
+kind of common ground where a student, a retiree, and a job seeker can
+all sit under the same roof without having to buy anything. In an age
+when so much of daily life has been pushed behind paywalls and login
+screens, a place that asks for nothing in return feels almost radical.
+
+Libraries have never really been about the books alone. They offer free
+internet access to people who cannot afford it at home, a warm place in
+winter, and librarians who will help a stranger fill out a form they do
+not understand. That last one, the human help, is something no app has
+fully managed to replace. The trick is that most of this work is
+invisible because it happens one person at a time.
+
+This is not to say libraries are perfect or that they have solved every
+problem. Budget cuts have shrunk their hours and their collections, and
+they cannot fix the larger inequalities that push people through their
+doors in the first place. But dismissing them as outdated mistakes the
+point. They are one of the few institutions left that treat the public
+as people rather than as users to be monetized, and that is worth
+defending.

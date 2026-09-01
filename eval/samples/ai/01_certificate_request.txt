@@ -1,0 +1,31 @@
+REPLACE WITH REAL SAMPLE
+Category: formal_letter
+This text is a placeholder for a raw (unedited) AI-generated sample on a formal/letter topic.
+
+Subject: Request for Certificate of Attendance
+
+Dear Sir or Madam,
+
+I am writing to formally request a certificate of attendance for the
+professional development training program on Advanced Business
+Accounting, which I successfully completed last month. As a dedicated
+member of the finance department, I believe this certification will
+significantly enhance my professional credentials and demonstrate my
+commitment to continuous improvement in my field.
+
+It is essential to note that I have fulfilled all program requirements
+and achieved a passing grade on the final examination. Moreover, this
+certificate is a crucial component of my current employment
+objectives, as it aligns seamlessly with the performance criteria
+established by my organization. In today's fast-paced corporate
+landscape, possessing verifiable documentation of one's competencies
+cannot be overstated.
+
+I would be grateful if you could expedite the processing of this
+request. Please do not hesitate to contact me should you require any
+additional information or documentation. I look forward to your prompt
+response and thank you in advance for your kind assistance in this
+matter.
+
+Yours faithfully,
+[Name]

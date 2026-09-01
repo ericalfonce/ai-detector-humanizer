@@ -1,0 +1,29 @@
+REPLACE WITH REAL SAMPLE
+Category: formal_letter
+This text is a placeholder for a raw (unedited) AI-generated sample on a formal/letter topic.
+
+Subject: Application for Annual Leave
+
+Dear Manager,
+
+I am writing to formally submit my application for annual leave for a
+duration of three working days, scheduled from Monday the 5th to
+Wednesday the 7th of next month. The purpose of this leave is to attend
+a significant family gathering in my home village, and I anticipate
+that the travel will require approximately six hours by road.
+
+Importantly, I have ensured that all outstanding tasks have been
+completed in advance, and I have coordinated with my colleague to
+ensure a seamless handover of responsibilities during my absence.
+Comprehensive handover documentation has been prepared and is available
+on request. I am fully committed to ensuring minimal disruption to our
+team's operations during this period.
+
+Furthermore, I remain reachable by telephone should any urgent matters
+arise that require my attention. I will resume my duties promptly on
+Thursday morning. Kindly advise if there are any concerns regarding
+this request. I am grateful for your understanding and look forward to
+your positive response.
+
+Best regards,
+[Name]
