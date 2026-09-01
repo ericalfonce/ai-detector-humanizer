@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "AI Detector + Humanizer",
+  "version": "1.0.0",
+  "description": "Detect AI-likeness of selected text and humanize it via the local API.",
+  "permissions": ["scripting", "activeTab"],
+  "host_permissions": ["http://localhost:8000/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AI Detector + Humanizer"
+  }
+}

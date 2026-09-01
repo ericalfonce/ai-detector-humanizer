@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>AI Detector + Humanizer</h1>
+  <button id="grabBtn" class="ghost">Grab current-tab selection</button>
+  <textarea id="input" rows="8" placeholder="Paste text or grab a selection from the page..."></textarea>
+  <div class="actions">
+    <button id="detectBtn">Detect</button>
+    <button id="humanizeBtn">Humanize</button>
+  </div>
+  <div id="status" class="status" hidden></div>
+  <div id="result" class="result" hidden></div>
+  <div class="disclaimer">Heuristic, not proof.</div>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>

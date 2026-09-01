@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Detector + Humanizer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="container">
+  <h1>AI Detector + Humanizer</h1>
+  <p class="subtitle">Heuristic screen: flags common machine-writing tells and helps clean up stilted drafts.</p>
+
+  <textarea id="input" rows="12" placeholder="Paste or type text here, then click Detect or Humanize..."></textarea>
+
+  <div class="actions">
+    <button id="detectBtn">Detect</button>
+    <button id="humanizeBtn">Humanize</button>
+  </div>
+
+  <div id="status" class="status" hidden></div>
+
+  <section id="detectSection" hidden>
+    <h2>Detection Result</h2>
+    <div class="score-line">
+      <span id="scoreValue" class="score-value"></span>
+      <span id="verdict" class="verdict"></span>
+    </div>
+    <div class="scorebar">
+      <div id="scoreFill" class="score-fill"></div>
+    </div>
+    <div class="legend"><span class="lg">likely human</span><span class="ly">mixed</span><span class="lr">likely AI</span></div>
+    <h3>Flagged phrases</h3>
+    <ul id="flaggedList"></ul>
+    <h3>Signals</h3>
+    <ul id="signalList"></ul>
+  </section>
+
+  <section id="humanizeSection" hidden>
+    <h2>Humanized Output</h2>
+    <div class="scores">Before: <b id="beforeScore"></b> &nbsp; After: <b id="afterScore"></b></div>
+    <pre id="humanizedOutput" class="output"></pre>
+  </section>
+
+  <footer class="disclaimer">
+    Disclaimer: this is a heuristic, not proof of authorship. Expect false
+    positives on formulaic human writing. The humanizer is for cleaning up your
+    own drafts, not for evading disclosure requirements.
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
