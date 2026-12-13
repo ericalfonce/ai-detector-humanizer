@@ -62,23 +62,29 @@ pip install -r requirements.txt
 - Filler words are *replaced* with plainer synonyms (or removed only when safe)
   rather than blindly deleted, to avoid breaking grammar.
 - The humanizer takes a `seed` for reproducible randomized contractions/splits.
-- API CORS allows `*` for **local dev only**; restrict to your own origin before
-  any production deployment.
+- API CORS allows `localhost:8080` by default for local dev; set `ALLOWED_ORIGINS`
+  env var to restrict to your own origin before any production deployment.
+- API rate limits to 30 requests/minute per IP with in-memory tracking.
+- API accepts max 50,000 characters per request to prevent abuse.
 - No ML models, no external services — everything runs locally.
 
 ## Run
 
 ### 1. Start the API (required by web + extension)
 
-```
+```bash
+# Basic
 uvicorn api.main:app --reload --port 8000
+
+# With custom CORS origins
+ALLOWED_ORIGINS="https://yourdomain.com" uvicorn api.main:app --port 8000
 ```
 
 Health check: <http://localhost:8000/health>
 
 ### 2. CLI
 
-```
+```bash
 # Detect
 python cli.py detect "It is important to note that we must leverage robust solutions."
 python cli.py detect --file input.txt --json
@@ -93,13 +99,18 @@ python cli.py humanize --file draft.txt --out cleaned.txt --contraction-rate 0.7
 Start the API (step 1), then serve the single-file SPA (`web/index.html`, no
 build step):
 
-```
+```bash
 python -m http.server 8080 --directory web
 ```
 
-Then visit <http://localhost:8080>. The app calls the local API from
-`web/index.html` — the base URL is the single `API_BASE` constant in the inline
-script.
+Then visit <http://localhost:8080>. Features:
+- Dark/light mode toggle (persists in localStorage)
+- Live character count (50K max)
+- Ctrl+Enter to run detection
+- Copy to clipboard / Download .txt buttons
+- Clear button to reset
+
+The app calls the local API from `web/index.html` — the base URL is the single `API_BASE` constant in the inline script.
 
 ### 4. Chrome extension
 
@@ -124,6 +135,24 @@ python -m eval.run_eval --verbose  # also print full signal breakdown per sample
 See `eval/README.md` for defaults/assumptions. The balance between competing
 signals should be tuned manually from the report; the harness does not modify
 `core/detector.py`.
+
+## Security
+
+The API includes several security measures:
+
+- **Rate limiting**: 30 requests/minute per IP (configurable in `api/main.py`)
+- **Input validation**: Text limited to 50,000 characters, validated via Pydantic
+- **CORS**: Restricted to `localhost:8080` by default; set `ALLOWED_ORIGINS` env var for production
+- **Security headers**: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`
+- **Error handling**: Generic error messages, no stack traces exposed
+- **Logging**: All requests logged with IP and text length
+
+### Production deployment checklist
+
+- [ ] Set `ALLOWED_ORIGINS` to your actual domain(s)
+- [ ] Run behind Nginx with HTTPS termination
+- [ ] Review rate limits for your use case
+- [ ] Consider adding authentication if exposing publicly
 
 ### Optional perplexity signal (sketch)
 

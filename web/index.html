@@ -7,31 +7,56 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.5.1/flowbite.min.css" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.5.1/flowbite.min.js"></script>
+<style>
+  .dark body { background-color: #111827; color: #e5e7eb; }
+  .dark .card { background-color: #1f2937; border-color: #374151; }
+  .dark .input-field { background-color: #374151; border-color: #4b5563; color: #e5e7eb; }
+  .dark .input-field::placeholder { color: #9ca3af; }
+  .dark .text-primary { color: #e5e7eb; }
+  .dark .text-secondary { color: #9ca3af; }
+</style>
 </head>
-<body class="bg-gray-100 text-gray-900">
+<body class="bg-gray-100 text-gray-900 transition-colors duration-300">
 
 <div class="flex flex-col items-center justify-start min-h-screen px-4 py-10">
   <div class="w-full max-w-2xl">
 
     <header class="text-center mb-6">
-      <h1 class="text-3xl font-bold text-gray-900">AI Detector + Humanizer</h1>
-      <p class="mt-1 text-sm text-gray-500">Heuristic tool &mdash; not proof of AI authorship</p>
+      <div class="flex items-center justify-center gap-3 mb-2">
+        <h1 class="text-3xl font-bold text-primary">AI Detector + Humanizer</h1>
+        <button id="theme-toggle" type="button" class="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition" title="Toggle dark mode">
+          <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+      <p class="mt-1 text-sm text-secondary">Heuristic tool &mdash; not proof of AI authorship</p>
     </header>
 
-    <section class="bg-white border border-gray-200 rounded-lg shadow-md p-6">
-      <label for="text-input" class="block mb-2 text-sm font-medium text-gray-900">Your text</label>
-      <textarea id="text-input" rows="8"
-        class="block w-full p-2.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+    <section class="card bg-white border border-gray-200 rounded-lg shadow-md p-6 transition-colors">
+      <div class="flex items-center justify-between mb-2">
+        <label for="text-input" class="text-sm font-medium text-primary">Your text</label>
+        <span id="char-count" class="text-xs text-secondary">0 characters</span>
+      </div>
+      <textarea id="text-input" rows="8" maxlength="50000"
+        class="input-field block w-full p-2.5 text-sm bg-gray-50 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors"
         placeholder="Paste or type text here, then click Detect or Humanize..."></textarea>
 
       <div class="flex items-center gap-3 mt-4">
         <button id="detect-btn" type="button"
-          class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none">
+          class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none transition">
           Detect
         </button>
         <button id="humanize-btn" type="button"
-          class="text-blue-700 hover:text-white border border-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none">
+          class="text-blue-700 hover:text-white border border-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none transition">
           Humanize
+        </button>
+        <button id="clear-btn" type="button"
+          class="text-gray-500 hover:text-gray-700 font-medium rounded-lg text-sm px-4 py-2.5 focus:outline-none transition">
+          Clear
         </button>
         <div id="spinner" class="hidden items-center text-gray-500 text-sm" role="status">
           <svg aria-hidden="true" class="w-5 h-5 mr-2 text-gray-300 animate-spin fill-blue-600" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -47,7 +72,7 @@
           <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z" fill="currentColor"/>
         </svg>
         <span class="sr-only">Error</span>
-        <span>Can't reach the API &mdash; is it running on localhost:8000?</span>
+        <span id="error-text">Can't reach the API &mdash; is it running on localhost:8000?</span>
       </div>
       <div id="warn-alert" class="hidden items-center p-4 mb-4 mt-4 text-sm text-yellow-800 rounded-lg bg-yellow-50" role="alert">
         <svg class="flex-shrink-0 inline w-4 h-4 mr-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
@@ -57,8 +82,8 @@
       </div>
     </section>
 
-    <section id="result-card" class="hidden mt-6 bg-white border border-gray-200 rounded-lg shadow-md p-6">
-      <h2 class="text-lg font-semibold text-gray-900 mb-4">Detection Result</h2>
+    <section id="result-card" class="hidden mt-6 card bg-white border border-gray-200 rounded-lg shadow-md p-6 transition-colors">
+      <h2 class="text-lg font-semibold text-primary mb-4">Detection Result</h2>
 
       <div class="flex flex-col items-center">
         <svg id="gauge" width="220" height="130" viewBox="0 0 200 130" aria-label="AI likelihood gauge">
@@ -72,7 +97,7 @@
 
         <div id="verdict-badge" class="inline-flex items-center px-3 py-1 mt-1 text-sm font-medium rounded bg-green-100 text-green-800">likely human</div>
 
-        <div class="flex w-full max-w-sm justify-between mt-4 text-xs text-gray-600">
+        <div class="flex w-full max-w-sm justify-between mt-4 text-xs text-secondary">
           <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#22c55e"></span>likely human</span>
           <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#f59e0b"></span>mixed</span>
           <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#ef4444"></span>likely AI</span>
@@ -80,53 +105,65 @@
       </div>
 
       <div class="mt-6">
-        <h3 class="text-sm font-semibold text-gray-700 mb-2">Flagged phrases</h3>
-        <ul id="flagged-list" class="list-disc list-inside text-sm text-gray-700 space-y-1"></ul>
+        <h3 class="text-sm font-semibold text-secondary mb-2">Flagged phrases</h3>
+        <ul id="flagged-list" class="list-disc list-inside text-sm text-primary space-y-1"></ul>
       </div>
 
       <div class="mt-6">
-        <h3 class="text-sm font-semibold text-gray-700 mb-3">Signals</h3>
+        <h3 class="text-sm font-semibold text-secondary mb-3">Signals</h3>
         <div id="signals" class="space-y-2"></div>
       </div>
     </section>
 
-    <section id="humanize-card" class="hidden mt-6 bg-white border border-gray-200 rounded-lg shadow-md p-6">
-      <h2 class="text-lg font-semibold text-gray-900 mb-3">Humanized Output</h2>
+    <section id="humanize-card" class="hidden mt-6 card bg-white border border-gray-200 rounded-lg shadow-md p-6 transition-colors">
+      <h2 class="text-lg font-semibold text-primary mb-3">Humanized Output</h2>
       <div class="flex items-center gap-3 mb-3">
         <span id="before-badge" class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">before</span>
-        <span class="text-gray-400">&rarr;</span>
+        <span class="text-secondary">&rarr;</span>
         <span id="after-badge" class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">after</span>
       </div>
       <textarea id="humanize-output" readonly rows="8"
-        class="block w-full p-2.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"></textarea>
-      <button id="copy-btn" type="button"
-        class="mt-3 text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 focus:outline-none">
-        Copy to clipboard
-      </button>
+        class="input-field block w-full p-2.5 text-sm bg-gray-50 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors"></textarea>
+      <div class="flex gap-3 mt-3">
+        <button id="copy-btn" type="button"
+          class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 focus:outline-none transition">
+          Copy to clipboard
+        </button>
+        <button id="download-btn" type="button"
+          class="text-blue-700 hover:text-white border border-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 focus:outline-none transition">
+          Download .txt
+        </button>
+      </div>
     </section>
+
+    <footer class="mt-8 text-center text-xs text-secondary">
+      <p>Open-source &bull; No data leaves your machine &bull; <a href="https://github.com/ericalfonce/ai-detector-humanizer" class="underline hover:text-blue-600">GitHub</a></p>
+    </footer>
 
   </div>
 </div>
 
 <script>
-// Single configurable constant for the API base URL.
 const API_BASE = "http://localhost:8000";
 
 const SIGNAL_LABELS = {
   cliche_phrases: "Stock phrases",
   filler_density: "Filler density",
   sentence_uniformity: "Sentence uniformity",
-  contraction_rate: "Contraction rate",
-  em_dash_rate: "Em-dash overuse",
+  contraction_rate: "Contractions",
+  em_dash_rate: "Em-dash usage",
   triadic_lists: "Triadic lists"
 };
 
 const inputEl = document.getElementById("text-input");
 const detectBtn = document.getElementById("detect-btn");
 const humanizeBtn = document.getElementById("humanize-btn");
+const clearBtn = document.getElementById("clear-btn");
 const spinnerEl = document.getElementById("spinner");
 const errorAlert = document.getElementById("error-alert");
+const errorText = document.getElementById("error-text");
 const warnAlert = document.getElementById("warn-alert");
+const warnText = document.getElementById("warn-text");
 const resultCard = document.getElementById("result-card");
 const humanizeCard = document.getElementById("humanize-card");
 const needle = document.getElementById("needle");
@@ -138,6 +175,35 @@ const outputEl = document.getElementById("humanize-output");
 const beforeBadge = document.getElementById("before-badge");
 const afterBadge = document.getElementById("after-badge");
 const copyBtn = document.getElementById("copy-btn");
+const downloadBtn = document.getElementById("download-btn");
+const charCount = document.getElementById("char-count");
+const themeToggle = document.getElementById("theme-toggle");
+const iconSun = document.getElementById("icon-sun");
+const iconMoon = document.getElementById("icon-moon");
+
+// Theme toggle
+function setTheme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  document.body.classList.toggle("dark", dark);
+  iconSun.classList.toggle("hidden", !dark);
+  iconMoon.classList.toggle("hidden", dark);
+  localStorage.setItem("theme", dark ? "dark" : "light");
+}
+
+const savedTheme = localStorage.getItem("theme");
+setTheme(savedTheme === "dark" || (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches));
+
+themeToggle.addEventListener("click", () => {
+  setTheme(!document.body.classList.contains("dark"));
+});
+
+// Character count
+function updateCharCount() {
+  const len = inputEl.value.length;
+  charCount.textContent = len.toLocaleString() + " characters" + (len >= 50000 ? " (max)" : "");
+  charCount.classList.toggle("text-red-500", len >= 50000);
+}
+inputEl.addEventListener("input", updateCharCount);
 
 function bandColor(w) {
   if (w < 40) return "#22c55e";
@@ -151,8 +217,19 @@ function show(el) { el.classList.remove("hidden"); }
 function setBusy(busy) {
   detectBtn.disabled = busy;
   humanizeBtn.disabled = busy;
+  clearBtn.disabled = busy;
   if (busy) { spinnerEl.classList.remove("hidden"); spinnerEl.classList.add("flex"); }
   else { spinnerEl.classList.add("hidden"); spinnerEl.classList.remove("flex"); }
+}
+
+function showError(msg) {
+  errorText.textContent = msg || "Can't reach the API — is it running on localhost:8000?";
+  show(errorAlert);
+}
+
+function showWarn(msg) {
+  warnText.textContent = msg || "Please enter some text first.";
+  show(warnAlert);
 }
 
 async function apiCall(path, payload) {
@@ -161,12 +238,14 @@ async function apiCall(path, payload) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error("HTTP " + res.status);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "HTTP " + res.status);
+  }
   return res.json();
 }
 
 function renderGauge(score) {
-  // needle angle: 0 = left (likely human) -> up (mixed) -> right (likely AI)
   const deg = 180 + (score / 100) * 180;
   needle.setAttribute("transform", "rotate(" + deg + " 100 100)");
   needle.setAttribute("stroke", bandColor(score));
@@ -208,19 +287,19 @@ function renderDetect(data) {
     row.className = "flex items-center gap-3";
 
     const label = document.createElement("span");
-    label.className = "w-36 text-sm text-gray-700";
+    label.className = "w-36 text-sm text-secondary";
     label.textContent = SIGNAL_LABELS[key] || key;
 
     const track = document.createElement("div");
-    track.className = "flex-1 h-2 bg-gray-200 rounded-full overflow-hidden";
+    track.className = "flex-1 h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden";
     const fill = document.createElement("div");
-    fill.className = "h-2 rounded-full";
+    fill.className = "h-2 rounded-full transition-all duration-500";
     fill.style.width = w + "%";
     fill.style.background = bandColor(w);
     track.appendChild(fill);
 
     const num = document.createElement("span");
-    num.className = "w-12 text-right text-sm tabular-nums text-gray-700";
+    num.className = "w-12 text-right text-sm tabular-nums text-secondary";
     num.textContent = value;
 
     row.append(label, track, num);
@@ -243,14 +322,14 @@ function renderHumanize(data) {
 
 async function runDetect() {
   const text = inputEl.value.trim();
-  if (!text) { show(warnAlert); return; }
+  if (!text) { showWarn("Please enter some text first."); return; }
   hide(errorAlert); hide(warnAlert);
   setBusy(true);
   try {
     const data = await apiCall("/detect", { text });
     renderDetect(data);
   } catch (e) {
-    show(errorAlert);
+    showError(e.message);
   } finally {
     setBusy(false);
   }
@@ -258,30 +337,64 @@ async function runDetect() {
 
 async function runHumanize() {
   const text = inputEl.value.trim();
-  if (!text) { show(warnAlert); return; }
+  if (!text) { showWarn("Please enter some text first."); return; }
   hide(errorAlert); hide(warnAlert);
   setBusy(true);
   try {
     const data = await apiCall("/humanize", { text });
     renderHumanize(data);
   } catch (e) {
-    show(errorAlert);
+    showError(e.message);
   } finally {
     setBusy(false);
   }
 }
+
+clearBtn.addEventListener("click", () => {
+  inputEl.value = "";
+  updateCharCount();
+  hide(resultCard);
+  hide(humanizeCard);
+  hide(errorAlert);
+  hide(warnAlert);
+});
 
 copyBtn.addEventListener("click", () => {
   if (!outputEl.value) return;
   navigator.clipboard.writeText(outputEl.value).then(() => {
     const old = copyBtn.textContent;
     copyBtn.textContent = "Copied!";
-    setTimeout(() => { copyBtn.textContent = old; }, 1500);
-  }).catch(() => {});
+    copyBtn.classList.add("bg-green-600");
+    setTimeout(() => {
+      copyBtn.textContent = old;
+      copyBtn.classList.remove("bg-green-600");
+    }, 1500);
+  }).catch(() => showError("Failed to copy to clipboard"));
+});
+
+downloadBtn.addEventListener("click", () => {
+  if (!outputEl.value) return;
+  const blob = new Blob([outputEl.value], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "humanized-text.txt";
+  a.click();
+  URL.revokeObjectURL(url);
 });
 
 detectBtn.addEventListener("click", runDetect);
 humanizeBtn.addEventListener("click", runHumanize);
+
+// Allow Ctrl+Enter to trigger detect
+inputEl.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    runDetect();
+  }
+});
+
+updateCharCount();
 </script>
 </body>
 </html>
