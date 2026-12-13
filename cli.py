@@ -35,15 +35,21 @@ def detect_cmd(text, file, as_json):
             "verdict": result.verdict,
             "signals": result.signals,
             "flagged_phrases": result.flagged_phrases,
+            "ai_model_guess": result.ai_model_guess,
+            "ai_confidence": result.ai_confidence,
+            "checked_with": result.checked_with,
         }, indent=2))
     else:
         click.echo(f"Score: {result.score}/100  Verdict: {result.verdict}")
+        if result.ai_model_guess and result.ai_model_guess != "Unknown":
+            click.echo(f"Likely AI: {result.ai_model_guess} ({result.ai_confidence}% confidence)")
         for sig, val in result.signals.items():
             click.echo(f"  {sig}: {val}")
         if result.flagged_phrases:
             click.echo("Flagged phrases:")
             for fp in result.flagged_phrases:
                 click.echo(f"  - {fp['phrase']} (x{fp['count']})")
+        click.echo(f"\nChecked with: {result.checked_with}")
 
 
 @cli.command()

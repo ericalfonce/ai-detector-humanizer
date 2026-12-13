@@ -17,6 +17,57 @@ from . import signatures
 
 HUMAN_FILLER_BASELINE = 0.01  # ~1% of words expected in natural prose
 
+# AI model fingerprint patterns
+AI_MODEL_SIGNATURES = {
+    "GPT-4 / ChatGPT": {
+        "phrases": [
+            "i hope this helps", "let me know if", "as an ai",
+            "i'd be happy to", "great question", "absolutely!",
+            "of course!", "certainly!", "i apologize",
+            "it's important to note", "delve into", "tapestry",
+            "multifaceted", "testament to", "boasts",
+        ],
+        "style": ["em_dash_heavy", "hedge_words", "polite_openings"],
+        "weight": 0.8,
+    },
+    "Claude / Anthropic": {
+        "phrases": [
+            "i think it's", "to be honest", "that said",
+            "i'd argue", "it's worth noting", "i'm not sure",
+            "let me think", "interesting question",
+            "i appreciate", "i should mention",
+        ],
+        "style": ["balanced_view", "hedging", "thoughtful_transitions"],
+        "weight": 0.75,
+    },
+    "Gemini / Bard": {
+        "phrases": [
+            "as an ai assistant", "i can help with",
+            "here's what", "let's explore", "that's a great",
+            "i understand", "great point",
+        ],
+        "style": ["structured_lists", "enthusiastic", "bullet_points"],
+        "weight": 0.7,
+    },
+    "Llama / Meta AI": {
+        "phrases": [
+            "based on my understanding", "from my knowledge",
+            "it's worth mentioning", "in summary",
+        ],
+        "style": ["concise", "direct"],
+        "weight": 0.65,
+    },
+    "Generic AI (uncertain)": {
+        "phrases": [
+            "furthermore", "moreover", "in conclusion",
+            "it is important to note", "plays a crucial role",
+            "in today's fast-paced world", "a myriad of",
+        ],
+        "style": ["uniform_length", "low_contractions", "stock_phrases"],
+        "weight": 0.5,
+    },
+}
+
 
 @dataclass
 class DetectionResult:
@@ -24,6 +75,9 @@ class DetectionResult:
     verdict: str  # "likely human" | "mixed" | "likely AI"
     signals: dict = field(default_factory=dict)
     flagged_phrases: list = field(default_factory=list)
+    ai_model_guess: str = ""  # Which AI likely wrote this
+    ai_confidence: float = 0.0  # 0-100 confidence in model guess
+    checked_with: str = "ScholarReport AI Detector v1.0"
 
 
 def _words(text: str) -> list:
@@ -75,9 +129,69 @@ def _em_dash_rate(text: str) -> float:
     return dashes / len(words) if words else 0.0
 
 
+def _guess_ai_model(text: str, signals: dict) -> tuple[str, float]:
+    """Guess which AI model likely generated the text."""
+    text_lower = text.lower()
+    model_scores = {}
+
+    for model_name, model_info in AI_MODEL_SIGNATURES.items():
+        score = 0.0
+
+        # Check phrase matches
+        for phrase in model_info["phrases"]:
+            if phrase.lower() in text_lower:
+                score += model_info["weight"]
+
+        # Check style signals
+        style = model_info.get("style", [])
+        if "em_dash_heavy" in style and signals.get("em_dash_rate", 0) > 0.015:
+            score += 0.3
+        if "low_contractions" in style and signals.get("contraction_rate", 1) < 0.01:
+            score += 0.3
+        if "uniform_length" in style and signals.get("sentence_uniformity", 0) > 70:
+            score += 0.3
+        if "stock_phrases" in style and signals.get("cliche_phrases", 0) > 50:
+            score += 0.4
+        if "hedge_words" in style:
+            hedge_count = sum(1 for w in ["perhaps", "might", "could", "possibly", "arguably"] if w in text_lower)
+            score += min(0.3, hedge_count * 0.1)
+        if "balanced_view" in style:
+            if "on the other hand" in text_lower or "however" in text_lower:
+                score += 0.2
+        if "polite_openings" in style:
+            if any(p in text_lower for p in ["i hope", "great question", "absolutely", "of course"]):
+                score += 0.3
+        if "enthusiastic" in style:
+            if any(p in text_lower for p in ["great", "excellent", "wonderful", "fantastic"]):
+                score += 0.2
+        if "structured_lists" in style:
+            if re.search(r"^\s*[-*•]\s", text, re.MULTILINE):
+                score += 0.2
+
+        if score > 0:
+            model_scores[model_name] = score
+
+    if not model_scores:
+        return "Unknown", 0.0
+
+    # Get best match
+    best_model = max(model_scores, key=model_scores.get)
+    best_score = model_scores[best_model]
+
+    # Normalize confidence to 0-100
+    total = sum(model_scores.values())
+    confidence = (best_score / total * 100) if total > 0 else 0
+    confidence = min(95, max(10, confidence))  # Cap at 95%, floor at 10%
+
+    return best_model, round(confidence, 1)
+
+
 def detect(text: str) -> DetectionResult:
     if not text or not text.strip():
-        return DetectionResult(0.0, "likely human", {"note": "empty input"}, [])
+        return DetectionResult(
+            0.0, "likely human", {"note": "empty input"}, [],
+            "", 0.0, "ScholarReport AI Detector v1.0"
+        )
 
     words = _words(text)
     sentences = _sentences(text)
@@ -147,4 +261,13 @@ def detect(text: str) -> DetectionResult:
     else:
         verdict = "likely AI"
 
-    return DetectionResult(round(final, 1), verdict, signals, flagged_phrases)
+    # Guess AI model if score suggests AI
+    ai_model = ""
+    ai_confidence = 0.0
+    if final >= 40:  # Only guess if there's some AI signal
+        ai_model, ai_confidence = _guess_ai_model(text, signals)
+
+    return DetectionResult(
+        round(final, 1), verdict, signals, flagged_phrases,
+        ai_model, ai_confidence, "ScholarReport AI Detector v1.0"
+    )

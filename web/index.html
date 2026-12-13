@@ -105,11 +105,15 @@
 
         <div id="verdict-badge" class="inline-flex items-center px-3 py-1 mt-1 text-sm font-medium rounded bg-green-100 text-green-800">likely human</div>
 
+        <div id="ai-model-badge" class="hidden mt-2 px-3 py-1 text-sm font-medium rounded bg-purple-100 text-purple-800"></div>
+
         <div class="flex w-full max-w-sm justify-between mt-4 text-xs text-secondary">
           <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#22c55e"></span>likely human</span>
           <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#f59e0b"></span>mixed</span>
           <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#ef4444"></span>likely AI</span>
         </div>
+
+        <div class="mt-3 text-xs text-secondary">Checked with <span class="font-medium" id="checked-with-label">ScholarReport AI Detector v1.0</span></div>
       </div>
 
       <div class="mt-6">
@@ -220,6 +224,8 @@ const grammarErrors = document.getElementById("grammar-errors");
 const grammarWarnings = document.getElementById("grammar-warnings");
 const grammarStyle = document.getElementById("grammar-style");
 const grammarIssuesList = document.getElementById("grammar-issues-list");
+const aiModelBadge = document.getElementById("ai-model-badge");
+const checkedWithLabel = document.getElementById("checked-with-label");
 
 // Theme toggle
 function setTheme(dark) {
@@ -307,6 +313,19 @@ function renderVerdict(score, verdict) {
 function renderDetect(data) {
   renderGauge(data.score);
   renderVerdict(data.score, data.verdict);
+
+  // Show AI model guess
+  if (data.ai_model_guess && data.ai_model_guess !== "Unknown") {
+    aiModelBadge.textContent = "Likely: " + data.ai_model_guess + " (" + data.ai_confidence + "% confidence)";
+    aiModelBadge.classList.remove("hidden");
+  } else {
+    aiModelBadge.classList.add("hidden");
+  }
+
+  // Show checked with label
+  if (data.checked_with) {
+    checkedWithLabel.textContent = data.checked_with;
+  }
 
   flaggedList.innerHTML = "";
   const phrases = data.flagged_phrases || [];

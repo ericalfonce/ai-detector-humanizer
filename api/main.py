@@ -125,6 +125,9 @@ def detect_endpoint(req: DetectRequest, request: Request):
             "verdict": result.verdict,
             "signals": result.signals,
             "flagged_phrases": result.flagged_phrases,
+            "ai_model_guess": result.ai_model_guess,
+            "ai_confidence": result.ai_confidence,
+            "checked_with": result.checked_with,
         }
     except Exception as e:
         logger.error(f"Detect error: {e}")
