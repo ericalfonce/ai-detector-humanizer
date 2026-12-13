@@ -129,6 +129,114 @@ def _em_dash_rate(text: str) -> float:
     return dashes / len(words) if words else 0.0
 
 
+def _formatting_density(text: str) -> float:
+    """Detect heavy markdown/formatting structure (AI-like)."""
+    indicators = 0
+    total_indicators = 0
+
+    # Headers (## or #)
+    headers = len(re.findall(r"^#{1,6}\s", text, re.MULTILINE))
+    total_indicators += 3
+    indicators += min(3, headers)
+
+    # Bullet points / numbered lists
+    bullets = len(re.findall(r"^\s*[-*•]\s", text, re.MULTILINE))
+    numbered = len(re.findall(r"^\s*\d+\.\s", text, re.MULTILINE))
+    total_indicators += 3
+    indicators += min(3, (bullets + numbered) // 3)
+
+    # Tables (markdown pipe tables)
+    tables = len(re.findall(r"^\|.*\|", text, re.MULTILINE))
+    total_indicators += 2
+    indicators += min(2, tables // 3)
+
+    # Links (especially image links)
+    links = len(re.findall(r"\[.*?\]\(.*?\)", text))
+    total_indicators += 3
+    indicators += min(3, links // 2)
+
+    # Bold/italic formatting
+    bold = len(re.findall(r"\*\*.*?\*\*", text))
+    italic = len(re.findall(r"(?<!\*)\*(?!\*).*?(?<!\*)\*(?!\*)", text))
+    total_indicators += 2
+    indicators += min(2, (bold + italic) // 4)
+
+    return indicators / total_indicators if total_indicators > 0 else 0.0
+
+
+def _openai_url_count(text: str) -> int:
+    """Count OpenAI CDN URLs (clear AI indicator)."""
+    return len(re.findall(r"images\.openai\.com|openai\.com/static", text, flags=re.IGNORECASE))
+
+
+def _educational_structure_score(text: str) -> float:
+    """Detect formulaic educational/tutorial AI writing patterns."""
+    patterns = [
+        r"(?i)^simple example",
+        r"(?i)^for example",
+        r"(?i)^imagine ",
+        r"(?i)^think of it",
+        r"(?i)^in (?:this|the) (?:section|chapter|part)",
+        r"(?i)^test your understanding",
+        r"(?i)^knowledge check",
+        r"(?i)^\d+\.\s+\*\*",  # Numbered bold section headers
+        r"(?i)^my recommendation",
+        r"(?i)^i recommend",
+        r"(?i)^let's (?:explore|learn|understand)",
+        r"(?i)^here's (?:a|an|how|what|why)",
+        r"(?i)^did you know",
+        r"(?i)^key (?:point|takeaway|concept)",
+        r"(?i)^in summary",
+        r"(?i)^to summarize",
+    ]
+    matches = sum(1 for p in patterns if re.search(p, text, re.MULTILINE))
+    return min(100.0, matches * 15.0)
+
+
+def _sentence_structure_uniformity(text: str) -> float:
+    """Measure how uniform sentence structures are (AI-like)."""
+    sentences = _sentences(text)
+    if len(sentences) < 3:
+        return 0.0
+
+    # Check for similar sentence openers
+    openers = []
+    for s in sentences:
+        words = s.split()[:3]
+        if words:
+            openers.append(" ".join(words).lower())
+
+    # Count repeated openers
+    from collections import Counter
+    opener_counts = Counter(openers)
+    max_repeat = max(opener_counts.values()) if opener_counts else 0
+    repeat_ratio = max_repeat / len(openers) if openers else 0
+
+    # Check for similar sentence lengths
+    lengths = [len(s.split()) for s in sentences]
+    if len(lengths) >= 3:
+        avg_length = sum(lengths) / len(lengths)
+        variance = sum((l - avg_length) ** 2 for l in lengths) / len(lengths)
+        cv = (variance ** 0.5) / avg_length if avg_length > 0 else 0
+        # Low coefficient of variation = uniform = AI-like
+        uniformity = max(0, 1 - cv * 3) * 100
+    else:
+        uniformity = 0
+
+    # Combine opener repetition and length uniformity
+    return (repeat_ratio * 40 + uniformity * 0.6)
+
+
+def _list_density(text: str) -> float:
+    """Measure density of list items (AI loves lists)."""
+    lines = text.strip().split("\n")
+    if not lines:
+        return 0.0
+
+    list_items = sum(1 for l in lines if re.match(r"^\s*([-*•]|\d+\.)\s", l))
+    return list_items / len(lines) * 100
+
+
 def _guess_ai_model(text: str, signals: dict) -> tuple[str, float]:
     """Guess which AI model likely generated the text."""
     text_lower = text.lower()
@@ -251,6 +359,64 @@ def detect(text: str) -> DetectionResult:
     score += signal6 * 0.07
     signals["triadic_lists"] = round(triadic, 2)
 
+    # --- Signal 7: formatting density (markdown structure) ---
+    formatting = _formatting_density(text)
+    signal7 = formatting * 100.0
+    score += signal7 * 0.25
+    signals["formatting_density"] = round(signal7, 1)
+
+    # --- Signal 8: OpenAI URL presence (definitive AI indicator) ---
+    openai_urls = _openai_url_count(text)
+    signal8 = min(100.0, openai_urls * 60.0)  # Each URL = 60 points, max 100
+    score += signal8 * 0.30
+    signals["openai_urls"] = openai_urls
+
+    # --- Signal 9: educational/tutorial structure patterns ---
+    edu_score = _educational_structure_score(text)
+    signal9 = edu_score
+    score += signal9 * 0.20
+    signals["edu_structure"] = round(signal9, 1)
+
+    # --- Signal 10: sentence structure uniformity ---
+    structure_uniform = _sentence_structure_uniformity(text)
+    signal10 = structure_uniform
+    score += signal10 * 0.15
+    signals["structure_uniformity"] = round(signal10, 1)
+
+    # --- Signal 11: list density (AI loves bullet points) ---
+    list_density = _list_density(text)
+    signal11 = min(100.0, list_density * 4.0)
+    score += signal11 * 0.15
+    signals["list_density"] = round(list_density, 1)
+
+    # --- Signal 12: zero contractions + formal tone = AI ---
+    if contraction_rate < 0.005 and word_count > 50:
+        signal12 = 100.0
+        score += signal12 * 0.15
+        signals["formal_no_contractions"] = 100.0
+
+    # --- Signal 13: quiz/assessment format (very AI-like) ---
+    quiz_patterns = [
+        r"(?i)knowledge check",
+        r"(?i)test your understanding",
+        r"(?i)0/\d+ answered",
+        r"(?i)submit answers",
+        r"(?i)^\d+\.\s+What does",
+        r"(?i)^\d+\.\s+Which ",
+    ]
+    quiz_matches = sum(1 for p in quiz_patterns if re.search(p, text, re.MULTILINE))
+    if quiz_matches > 0:
+        signal13 = min(100.0, quiz_matches * 30.0)
+        score += signal13 * 0.15
+        signals["quiz_format"] = round(signal13, 1)
+
+    # --- Signal 14: image placeholder links (AI generates these) ---
+    image_links = len(re.findall(r"\[.*?\]\(https://images\.", text))
+    if image_links > 0:
+        signal14 = min(100.0, image_links * 40.0)
+        score += signal14 * 0.20
+        signals["ai_image_links"] = image_links
+
     # Blend and clamp
     final = max(0.0, min(100.0, score))
 
@@ -266,6 +432,10 @@ def detect(text: str) -> DetectionResult:
     ai_confidence = 0.0
     if final >= 40:  # Only guess if there's some AI signal
         ai_model, ai_confidence = _guess_ai_model(text, signals)
+        # Override if OpenAI URLs present (definitive ChatGPT indicator)
+        if signals.get("openai_urls", 0) > 0:
+            ai_model = "GPT-4 / ChatGPT"
+            ai_confidence = min(98.0, 70.0 + signals.get("openai_urls", 0) * 14.0)
 
     return DetectionResult(
         round(final, 1), verdict, signals, flagged_phrases,
