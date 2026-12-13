@@ -4,6 +4,7 @@ import click
 
 from core.detector import detect
 from core.humanizer import humanize, humanize_with_scores
+from core.grammar import check_grammar, auto_correct, get_grammar_summary
 
 
 def _read_text(text, file):
@@ -67,6 +68,61 @@ def humanize_cmd(text, file, out, contraction_rate):
             f"\n---\nScore: {data['score_before']} -> {data['score_after']}",
             err=True,
         )
+
+
+@cli.command()
+@click.argument("text", required=False)
+@click.option("--file", type=click.Path(exists=True, dir_okay=False))
+@click.option("--json", "as_json", is_flag=True, help="Output JSON.")
+def grammar_cmd(text, file, as_json):
+    """Check grammar of TEXT (or --file)."""
+    content = _read_text(text, file)
+    result = check_grammar(content)
+    if as_json:
+        click.echo(json.dumps({
+            "score": result.score,
+            "issues": [
+                {
+                    "type": issue.type,
+                    "message": issue.message,
+                    "suggestion": issue.suggestion,
+                    "original": issue.original,
+                    "category": issue.category,
+                }
+                for issue in result.issues
+            ],
+            "corrections": result.corrections,
+            "stats": result.stats,
+        }, indent=2))
+    else:
+        click.echo(get_grammar_summary(result))
+
+
+@cli.command()
+@click.argument("text", required=False)
+@click.option("--file", type=click.Path(exists=True, dir_okay=False))
+@click.option("--out", type=click.Path(dir_okay=False), help="Write result to file.")
+@click.option("--json", "as_json", is_flag=True, help="Output JSON.")
+def fix_grammar_cmd(text, file, out, as_json):
+    """Auto-fix grammar errors in TEXT (or --file)."""
+    content = _read_text(text, file)
+    corrected, result = auto_correct(content)
+    if out:
+        with open(out, "w", encoding="utf-8") as fh:
+            fh.write(corrected)
+        click.echo(f"Wrote corrected text to {out}")
+        click.echo(f"Grammar score: {result.score}/100 ({result.stats['total_issues']} issues fixed)")
+    elif as_json:
+        click.echo(json.dumps({
+            "original": content,
+            "corrected": corrected,
+            "score": result.score,
+            "issues_fixed": result.stats['total_issues'],
+            "stats": result.stats,
+        }, indent=2))
+    else:
+        click.echo(corrected)
+        click.echo(f"\n---\nGrammar score: {result.score}/100 ({result.stats['total_issues']} issues fixed)", err=True)
 
 
 if __name__ == "__main__":

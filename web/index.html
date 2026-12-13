@@ -54,6 +54,14 @@
           class="text-blue-700 hover:text-white border border-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none transition">
           Humanize
         </button>
+        <button id="grammar-btn" type="button"
+          class="text-green-700 hover:text-white border border-green-700 hover:bg-green-800 focus:ring-4 focus:ring-green-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none transition">
+          Check Grammar
+        </button>
+        <button id="fix-btn" type="button"
+          class="text-purple-700 hover:text-white border border-purple-700 hover:bg-purple-800 focus:ring-4 focus:ring-purple-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none transition">
+          Fix Grammar
+        </button>
         <button id="clear-btn" type="button"
           class="text-gray-500 hover:text-gray-700 font-medium rounded-lg text-sm px-4 py-2.5 focus:outline-none transition">
           Clear
@@ -115,6 +123,29 @@
       </div>
     </section>
 
+    <section id="grammar-card" class="hidden mt-6 card bg-white border border-gray-200 rounded-lg shadow-md p-6 transition-colors">
+      <h2 class="text-lg font-semibold text-primary mb-3">Grammar Check</h2>
+      <div class="flex items-center gap-3 mb-4">
+        <span id="grammar-score" class="inline-flex items-center px-3 py-1 text-sm font-medium rounded bg-green-100 text-green-800">100/100</span>
+        <span id="grammar-issues-count" class="text-sm text-secondary">0 issues found</span>
+      </div>
+      <div id="grammar-stats" class="grid grid-cols-3 gap-4 mb-4 text-center">
+        <div class="p-3 bg-red-50 rounded-lg">
+          <div id="grammar-errors" class="text-2xl font-bold text-red-600">0</div>
+          <div class="text-xs text-red-500">Errors</div>
+        </div>
+        <div class="p-3 bg-yellow-50 rounded-lg">
+          <div id="grammar-warnings" class="text-2xl font-bold text-yellow-600">0</div>
+          <div class="text-xs text-yellow-500">Warnings</div>
+        </div>
+        <div class="p-3 bg-blue-50 rounded-lg">
+          <div id="grammar-style" class="text-2xl font-bold text-blue-600">0</div>
+          <div class="text-xs text-blue-500">Style</div>
+        </div>
+      </div>
+      <div id="grammar-issues-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+    </section>
+
     <section id="humanize-card" class="hidden mt-6 card bg-white border border-gray-200 rounded-lg shadow-md p-6 transition-colors">
       <h2 class="text-lg font-semibold text-primary mb-3">Humanized Output</h2>
       <div class="flex items-center gap-3 mb-3">
@@ -158,6 +189,8 @@ const SIGNAL_LABELS = {
 const inputEl = document.getElementById("text-input");
 const detectBtn = document.getElementById("detect-btn");
 const humanizeBtn = document.getElementById("humanize-btn");
+const grammarBtn = document.getElementById("grammar-btn");
+const fixBtn = document.getElementById("fix-btn");
 const clearBtn = document.getElementById("clear-btn");
 const spinnerEl = document.getElementById("spinner");
 const errorAlert = document.getElementById("error-alert");
@@ -165,6 +198,7 @@ const errorText = document.getElementById("error-text");
 const warnAlert = document.getElementById("warn-alert");
 const warnText = document.getElementById("warn-text");
 const resultCard = document.getElementById("result-card");
+const grammarCard = document.getElementById("grammar-card");
 const humanizeCard = document.getElementById("humanize-card");
 const needle = document.getElementById("needle");
 const scoreText = document.getElementById("score-text");
@@ -180,6 +214,12 @@ const charCount = document.getElementById("char-count");
 const themeToggle = document.getElementById("theme-toggle");
 const iconSun = document.getElementById("icon-sun");
 const iconMoon = document.getElementById("icon-moon");
+const grammarScore = document.getElementById("grammar-score");
+const grammarIssuesCount = document.getElementById("grammar-issues-count");
+const grammarErrors = document.getElementById("grammar-errors");
+const grammarWarnings = document.getElementById("grammar-warnings");
+const grammarStyle = document.getElementById("grammar-style");
+const grammarIssuesList = document.getElementById("grammar-issues-list");
 
 // Theme toggle
 function setTheme(dark) {
@@ -217,6 +257,8 @@ function show(el) { el.classList.remove("hidden"); }
 function setBusy(busy) {
   detectBtn.disabled = busy;
   humanizeBtn.disabled = busy;
+  grammarBtn.disabled = busy;
+  fixBtn.disabled = busy;
   clearBtn.disabled = busy;
   if (busy) { spinnerEl.classList.remove("hidden"); spinnerEl.classList.add("flex"); }
   else { spinnerEl.classList.add("hidden"); spinnerEl.classList.remove("flex"); }
@@ -318,6 +360,62 @@ function renderHumanize(data) {
     (data.score_after <= 70 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800");
   show(humanizeCard);
   hide(resultCard);
+  hide(grammarCard);
+}
+
+function renderGrammar(data) {
+  const score = data.score || 0;
+  const issues = data.issues || [];
+  const stats = data.stats || {};
+
+  // Score badge
+  let scoreClass = "bg-green-100 text-green-800";
+  if (score < 60) scoreClass = "bg-red-100 text-red-800";
+  else if (score < 85) scoreClass = "bg-yellow-100 text-yellow-800";
+  grammarScore.className = "inline-flex items-center px-3 py-1 text-sm font-medium rounded " + scoreClass;
+  grammarScore.textContent = score + "/100";
+
+  // Issues count
+  grammarIssuesCount.textContent = (stats.total_issues || 0) + " issues found";
+
+  // Stats
+  grammarErrors.textContent = stats.errors || 0;
+  grammarWarnings.textContent = stats.warnings || 0;
+  grammarStyle.textContent = stats.style || 0;
+
+  // Issues list
+  grammarIssuesList.innerHTML = "";
+  if (issues.length === 0) {
+    const div = document.createElement("div");
+    div.className = "p-3 bg-green-50 text-green-700 rounded-lg text-sm";
+    div.textContent = "No grammar issues found! ✓";
+    grammarIssuesList.appendChild(div);
+  } else {
+    issues.forEach((issue) => {
+      const div = document.createElement("div");
+      let typeClass = "border-green-200 bg-green-50";
+      let badgeClass = "bg-green-100 text-green-800";
+      if (issue.type === "error") {
+        typeClass = "border-red-200 bg-red-50";
+        badgeClass = "bg-red-100 text-red-800";
+      } else if (issue.type === "warning") {
+        typeClass = "border-yellow-200 bg-yellow-50";
+        badgeClass = "bg-yellow-100 text-yellow-800";
+      }
+      div.className = "p-3 border rounded-lg " + typeClass;
+      div.innerHTML = '<div class="flex items-start gap-2">' +
+        '<span class="px-2 py-0.5 text-xs font-medium rounded ' + badgeClass + '">' + issue.type + '</span>' +
+        '<div class="flex-1"><div class="text-sm font-medium">' + issue.message + '</div>' +
+        (issue.suggestion && issue.suggestion !== issue.original ?
+          '<div class="text-xs text-secondary mt-1">Fix: "' + issue.original + '" → "' + issue.suggestion + '"</div>' : '') +
+        '</div></div>';
+      grammarIssuesList.appendChild(div);
+    });
+  }
+
+  show(grammarCard);
+  hide(resultCard);
+  hide(humanizeCard);
 }
 
 async function runDetect() {
@@ -350,10 +448,52 @@ async function runHumanize() {
   }
 }
 
+async function runGrammar() {
+  const text = inputEl.value.trim();
+  if (!text) { showWarn("Please enter some text first."); return; }
+  hide(errorAlert); hide(warnAlert);
+  setBusy(true);
+  try {
+    const data = await apiCall("/grammar", { text, auto_fix: false });
+    renderGrammar(data);
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function runFixGrammar() {
+  const text = inputEl.value.trim();
+  if (!text) { showWarn("Please enter some text first."); return; }
+  hide(errorAlert); hide(warnAlert);
+  setBusy(true);
+  try {
+    const data = await apiCall("/grammar", { text, auto_fix: true });
+    // Put corrected text in input
+    inputEl.value = data.corrected || text;
+    updateCharCount();
+    // Show the grammar results
+    renderGrammar(data);
+    // Show corrected output in humanize card
+    outputEl.value = data.corrected || text;
+    beforeBadge.textContent = "original";
+    afterBadge.textContent = "corrected: " + data.score + "/100";
+    afterBadge.className = "inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium " +
+      (data.score >= 85 ? "bg-green-100 text-green-800" : data.score >= 60 ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800");
+    show(humanizeCard);
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
 clearBtn.addEventListener("click", () => {
   inputEl.value = "";
   updateCharCount();
   hide(resultCard);
+  hide(grammarCard);
   hide(humanizeCard);
   hide(errorAlert);
   hide(warnAlert);
@@ -385,6 +525,8 @@ downloadBtn.addEventListener("click", () => {
 
 detectBtn.addEventListener("click", runDetect);
 humanizeBtn.addEventListener("click", runHumanize);
+grammarBtn.addEventListener("click", runGrammar);
+fixBtn.addEventListener("click", runFixGrammar);
 
 // Allow Ctrl+Enter to trigger detect
 inputEl.addEventListener("keydown", (e) => {

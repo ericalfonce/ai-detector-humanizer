@@ -246,3 +246,58 @@ def test_mixed_case():
     text = "IT IS IMPORTANT TO NOTE that delve into things."
     r = detect(text)
     assert 0 <= r.score <= 100
+
+
+# --- Grammar tests ---
+
+def test_grammar_check_finds_issues():
+    from core.grammar import check_grammar
+    text = "Their is a problem and its not good. I recieve alot of spam."
+    result = check_grammar(text)
+    assert result.score < 100
+    assert len(result.issues) > 0
+
+
+def test_grammar_check_clean_text():
+    from core.grammar import check_grammar
+    text = "The quick brown fox jumps over the lazy dog."
+    result = check_grammar(text)
+    assert result.score >= 95
+
+
+def test_grammar_empty():
+    from core.grammar import check_grammar
+    result = check_grammar("")
+    assert result.score == 100
+    assert len(result.issues) == 0
+
+
+def test_grammar_double_words():
+    from core.grammar import check_grammar
+    text = "I went went to the store."
+    result = check_grammar(text)
+    assert any("Repeated word" in i.message for i in result.issues)
+
+
+def test_grammar_auto_correct():
+    from core.grammar import auto_correct
+    text = "Their is a problem and its not good."
+    corrected, result = auto_correct(text)
+    assert "there is" in corrected.lower()
+    assert "it's" in corrected.lower()
+
+
+def test_grammar_confusion_detection():
+    from core.grammar import check_grammar
+    text = "I would of done it."
+    result = check_grammar(text)
+    assert any("would have" in i.suggestion for i in result.issues)
+
+
+def test_grammar_summary():
+    from core.grammar import check_grammar, get_grammar_summary
+    text = "alot of teh teh stuff"
+    result = check_grammar(text)
+    summary = get_grammar_summary(result)
+    assert "Grammar Score" in summary
+    assert "Issues found" in summary

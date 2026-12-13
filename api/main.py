@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from core.detector import detect
 from core.humanizer import humanize_with_scores
+from core.grammar import check_grammar, auto_correct, get_grammar_summary
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -96,6 +97,18 @@ class HumanizeRequest(BaseModel):
         return v
 
 
+class GrammarRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=MAX_TEXT_LENGTH)
+    auto_fix: bool = Field(default=False)
+
+    @field_validator("text")
+    @classmethod
+    def validate_text(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Text cannot be empty or whitespace only")
+        return v
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -128,6 +141,54 @@ def humanize_endpoint(req: HumanizeRequest, request: Request):
         )
     except Exception as e:
         logger.error(f"Humanize error: {e}")
+        raise HTTPException(status_code=500, detail="An error occurred processing your request")
+
+
+@app.post("/grammar")
+def grammar_endpoint(req: GrammarRequest, request: Request):
+    try:
+        ip = request.client.host if request.client else "unknown"
+        logger.info(f"Grammar check request from {ip}, text length: {len(req.text)}")
+
+        if req.auto_fix:
+            corrected, result = auto_correct(req.text)
+            return {
+                "original": req.text,
+                "corrected": corrected,
+                "score": result.score,
+                "issues": [
+                    {
+                        "type": issue.type,
+                        "message": issue.message,
+                        "suggestion": issue.suggestion,
+                        "original": issue.original,
+                        "category": issue.category,
+                    }
+                    for issue in result.issues
+                ],
+                "stats": result.stats,
+                "summary": get_grammar_summary(result),
+            }
+        else:
+            result = check_grammar(req.text)
+            return {
+                "score": result.score,
+                "issues": [
+                    {
+                        "type": issue.type,
+                        "message": issue.message,
+                        "suggestion": issue.suggestion,
+                        "original": issue.original,
+                        "category": issue.category,
+                    }
+                    for issue in result.issues
+                ],
+                "corrections": result.corrections,
+                "stats": result.stats,
+                "summary": get_grammar_summary(result),
+            }
+    except Exception as e:
+        logger.error(f"Grammar error: {e}")
         raise HTTPException(status_code=500, detail="An error occurred processing your request")
 
 
