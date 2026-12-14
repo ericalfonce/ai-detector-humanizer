@@ -17,7 +17,7 @@ from core.grammar import check_grammar, auto_correct, get_grammar_summary
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="AI Detector + Humanizer API", version="1.0.0")
+app = FastAPI(title="AI Detector + Humanizer API", version="2.0.0")
 
 # CORS: restrict to specific origins in production, allow localhost for dev
 ALLOWED_ORIGINS = os.environ.get(
@@ -128,6 +128,7 @@ def detect_endpoint(req: DetectRequest, request: Request):
             "ai_model_guess": result.ai_model_guess,
             "ai_confidence": result.ai_confidence,
             "checked_with": result.checked_with,
+            "confidence_level": result.confidence_level,
         }
     except Exception as e:
         logger.error(f"Detect error: {e}")

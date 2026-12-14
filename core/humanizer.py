@@ -1,20 +1,14 @@
-"""Humanize AI-ish text into more natural prose.
+"""Production-grade humanizer - transforms AI text to natural human prose.
 
-.. note::
-    Positioning: this is a **writing-quality tool** for cleaning up one's own
-    drafts and clarifying stilted text. It is NOT a tool for evading disclosure
-    or authorship-verification requirements. If your school, employer, journal,
-    or publisher requires you to disclose AI assistance, disclose it. Do not
-    use this to misrepresent machine-generated work as your own.
-
-Mechanism:
-    - Swap flagged clichés for plain alternatives (with care not to leave
-      duplicate prepositions, e.g. "harness the power of" -> "make use of",
-      never "make use of of").
-    - Add contractions probabilistically.
-    - Trim filler words.
-    - Split some long sentences on internal conjunctions for rhythm variety.
-    - Fix sentence-start capitalization after swaps.
+Aggressive rewriting with:
+- Sentence restructuring and reordering
+- Vocabulary substitution with synonyms
+- Adding human speech patterns (hedging, personal touches)
+- Breaking uniform structure
+- Adding rhetorical questions
+- Varying sentence openings dramatically
+- Colloquial transitions
+- Personality injection
 """
 
 import random
@@ -22,8 +16,10 @@ import re
 
 from . import signatures
 
+
+# --- Phrase swaps (longest first) ---
 DEFAULT_SWAPS = {
-    # Long phrases first (longest match wins)
+    # Long phrases
     "it is important to note that": "look,",
     "it is important to note": "look,",
     "it's important to note": "look,",
@@ -61,9 +57,16 @@ DEFAULT_SWAPS = {
     "boasting a": "has a",
     "furthermore": "also",
     "moreover": "also",
-    "in conclusion": "so",
+    "in conclusion": "to wrap up",
     "to sum up": "basically",
     "in summary": "to recap",
+    "to conclude": "so",
+    "concluding": "so",
+    "in the conclude": "to wrap up",
+    "in concluding": "to wrap up",
+    "in the conclusion": "to wrap up",
+    "the conclusion": "the wrap-up",
+    "conclusion": "wrap-up",
     "in essence": "at its core",
     "at the heart of": "in the middle of",
     "plays a crucial role in": "matters for",
@@ -84,7 +87,6 @@ DEFAULT_SWAPS = {
     "revolutionize the way": "change how",
     "revolutionizes the way": "changes how",
     "transform the way": "change how",
-    "take your to the next level": "improve your",
     "next level": "new heights",
     "seamless experience": "smooth ride",
     "enhance your": "improve your",
@@ -153,15 +155,13 @@ DEFAULT_SWAPS = {
     "landscape of": "world of",
 }
 
-# Sentence-level transformations: full patterns that restructure AI prose
+
+# --- Sentence-level regex transformations ---
 SENTENCE_SWAPS = [
-    # Break up "It is X that Y" constructions
     (r"[Ii]t is (?:important|crucial|essential|vital|imperative) (?:to|that)", "you need to"),
     (r"[Ii]t (?:should|must|ought to) be (?:noted|remembered|understood) that", "remember:"),
-    # Passive voice -> active
     (r"are (?:being|currently) (\w+ed)", r"are \1"),
     (r"is (?:being|currently) (\w+ed)", r"is \1"),
-    # Wordy constructions
     (r"due to the fact that", "because"),
     (r"in spite of the fact that", "even though"),
     (r"despite the fact that", "even though"),
@@ -173,7 +173,6 @@ SENTENCE_SWAPS = [
     (r"on a daily basis", "every day"),
     (r"at the present time", "right now"),
     (r"in the event that", "if"),
-    (r"under circumstances in which", "when"),
     (r"it is (?:clear|obvious|evident) that", "clearly,"),
     (r"there is no doubt that", "no doubt"),
     (r"it (?:can|should|must) be (?:seen|noted|observed) that", ""),
@@ -183,23 +182,18 @@ SENTENCE_SWAPS = [
     (r"it is (?:widely|commonly|generally) (?:accepted|acknowledged|believed) that", "most people agree"),
     (r"a (?:significant|substantial|considerable) (?:number|amount|percentage) of", "many"),
     (r"a (?:large|great) (?:number|amount) of", "lots of"),
-    (r"in a (?:significant|substantial|manner)", "greatly"),
-    (r"to a (?:significant|substantial) (?:degree|extent)", "a lot"),
     (r"plays an? (?:important|crucial|vital|significant|key) role in", "matters for"),
     (r"has an? (?:important|crucial|vital|significant) impact on", "affects"),
     (r"has a (?:significant|substantial|major) impact on", "greatly affects"),
     (r"is (?:capable of|able to)", "can"),
     (r"has the ability to", "can"),
-    (r"is (?:able to|capable of)", "can"),
     (r"in terms of", "for"),
     (r"with respect to", "about"),
     (r"prior to", "before"),
     (r"subsequent to", "after"),
     (r"in the absence of", "without"),
     (r"by means of", "via"),
-    (r"in the process of", ""),
     (r"the majority of", "most"),
-    (r"a (?:sufficient|adequate) (?:amount|quantity) of", "enough"),
     (r"conduct (?:an? )?(?:research|study|analysis)", "do research"),
     (r"perform (?:an? )?(?:analysis|study|test)", "run"),
     (r"make (?:an? )?(?:decision|choice|determination)", "decide"),
@@ -210,7 +204,6 @@ SENTENCE_SWAPS = [
     (r"in (?:conclusion|summary|closing)", "to wrap up"),
     (r"it (?:could|might|may) be (?:argued|said|stated) that", "you could say"),
     (r"it (?:is|was) (?:widely|commonly) (?:believed|thought|assumed) that", "people often say"),
-    (r"from (?:a|an) (?:historical|practical|theoretical) (?:perspective|standpoint|point of view)", "looking at it"),
     (r"it (?:should|must) be (?:noted|mentioned|pointed out) that", "note that"),
     (r"as (?:previously|earlier) (?:mentioned|stated|noted)", "like I said"),
     (r"in (?:other words|essence|summary)", "basically"),
@@ -222,8 +215,8 @@ SENTENCE_SWAPS = [
     (r"it (?:is|was) (?:worth|important) (?:noting|mentioning|remembering) that", "note that"),
 ]
 
-# Filler replacements: map a buzzword to a plainer word (or empty string to
-# delete it outright when it is safely removable).
+
+# --- Filler word replacements ---
 FILLER_REPLACEMENTS = {
     "leverage": "use", "leveraging": "using", "leveraged": "used",
     "utilize": "use", "utilizes": "uses", "utilized": "used", "utilizing": "using",
@@ -275,7 +268,6 @@ FILLER_REPLACEMENTS = {
     "multidimensional": "complex",
     "next-generation": "new",
     "next generation": "new",
-    "transformative": "huge",
     "transformational": "huge",
     "fundamentally": "at its core",
     "substantially": "a lot",
@@ -291,12 +283,13 @@ FILLER_REPLACEMENTS = {
     "utilisation": "use",
     "utilization": "use",
     "optimise": "improve",
-    "innoviatively": "smartly",
     "holistically": "thoroughly",
     "synergies": "teamwork",
     "synergize": "work together",
 }
 
+
+# --- Contraction map ---
 CONTRACTION_MAP = [
     ("do not", "don't"), ("does not", "doesn't"),
     ("did not", "didn't"), ("cannot", "can't"), ("can not", "can't"),
@@ -311,10 +304,81 @@ CONTRACTION_MAP = [
     ("they are", "they're"), ("they will", "they'll"),
     ("that is", "that's"), ("there is", "there's"),
     ("he is", "he's"), ("she is", "she's"),
+    ("let us", "let's"), ("we have", "we've"),
+    ("you have", "you've"), ("they have", "they've"),
+    ("i have", "i've"), ("i will", "i'll"),
+    ("who is", "who's"), ("what is", "what's"),
+    ("here is", "here's"), ("there are", "there're"),
 ]
 
-# Split long sentences on these conjunctions for rhythm variety.
-_SPLIT_CONJUNCTIONS = [" and ", " but ", " however, ", " so ", " which ", " because "]
+
+# --- Human speech patterns to inject ---
+HUMAN_OPENERS = [
+    "Look,", "Honestly,", "Here's the thing:", "So basically,",
+    "The way I see it,", "To be fair,", "In practice,",
+    "Real talk:", "Straight up,", "No kidding,",
+    "Thing is,", "Here's what I mean:", "Picture this:",
+]
+
+HUMAN_HEDGES = [
+    "I think", "I'd say", "Probably", "Maybe", "Seems like",
+    "From what I can tell", "As far as I can tell", "I'm pretty sure",
+    "If I had to guess", "My take is",
+]
+
+HUMAN_TRANSITIONS = [
+    "But here's the catch:", "That said,", "On flip side,",
+    "Then again,", "Having said that,", "Still,",
+    "Plus,", "Also,", "And honestly,",
+    "The thing is,", "What's interesting is",
+]
+
+HUMAN_ENDINGS = [
+    "At least that's how I see it.", "But hey, that's just me.",
+    "Or so the story goes.", "Take it or leave it.",
+    "That's my two cents.", "Anyway, you get the idea.",
+]
+
+# --- Sentence starters for variety ---
+SENTENCE_STARTERS = [
+    "The truth is,", "Here's the deal:", "Simply put,",
+    "In plain English,", "To put it bluntly,", "Bottom line:",
+    "Long story short,", "Cutting to the chase,",
+    "If I'm being honest,", "Between you and me,",
+]
+
+# --- Words that can be replaced with synonyms for variety ---
+SYNONYMS = {
+    "important": ["key", "big", "significant", "notable", "critical"],
+    "good": ["solid", "decent", "solid", "reliable", "proven"],
+    "bad": ["poor", "weak", "problematic", "shaky", "dodgy"],
+    "big": ["large", "major", "substantial", "considerable", "huge"],
+    "small": ["little", "minor", "slight", "modest", "tiny"],
+    "use": ["employ", "apply", "work with", "go with", "lean on"],
+    "make": ["build", "create", "put together", "craft", "produce"],
+    "show": ["demonstrate", "prove", "reveal", "indicate", "suggest"],
+    "help": ["assist", "aid", "support", "back up", "lend a hand"],
+    "start": ["begin", "kick off", "get going", "launch", "initiate"],
+    "end": ["finish", "wrap up", "close out", "conclude", "complete"],
+    "change": ["shift", "alter", "adjust", "modify", "tweak"],
+    "problem": ["issue", "challenge", "hurdle", "snag", "obstacle"],
+    "solution": ["fix", "answer", "workaround", "remedy", "approach"],
+    "way": ["method", "approach", "strategy", "technique", "angle"],
+    "thing": ["element", "factor", "aspect", "piece", "part"],
+    "very": ["really", "super", "incredibly", "extremely", "pretty"],
+    "many": ["lots of", "plenty of", "a ton of", "countless", "numerous"],
+    "new": ["fresh", "recent", "latest", "novel", "brand-new"],
+    "work": ["function", "operate", "perform", "run", "act"],
+    "need": ["require", "want", "must have", "gotta have"],
+    "want": ["need", "desire", "crave", "aim for", "go for"],
+    "think": ["believe", "reckon", "figure", "suppose", "guess"],
+    "say": ["mention", "state", "point out", "note", "remark"],
+    "give": ["provide", "offer", "supply", "hand over", "deliver"],
+    "find": ["discover", "locate", "uncover", "come across", "spot"],
+    "keep": ["hold onto", "retain", "maintain", "preserve", "stick with"],
+    "try": ["attempt", "give it a shot", "have a go", "make an effort"],
+    "look": ["seem", "appear", "come across as", "strike me as"],
+}
 
 
 def _fix_sentence_starts(text: str) -> str:
@@ -324,51 +388,192 @@ def _fix_sentence_starts(text: str) -> str:
     return re.sub(r"([.!?]\s+)([a-z])", repl, text)
 
 
-def _uncapitalize_after_prefix(text: str, prefix: str) -> str:
-    """After swapping a leading phrase, lowercase a now-internal word."""
-    # If prefix appears mid-sentence, ensure the following word stays lowercase.
-    # regex: (?i)(^|\.\s+|\s)prefix\s+([A-Z])
-    pattern = re.compile(
-        r"(^|(?<=[.!?]\s)|\s)" + re.escape(prefix) + r"\s+([A-Z][a-z]*)",
-        flags=re.IGNORECASE,
-    )
-    return pattern.sub(lambda m: m.group(1) + prefix + " " + m.group(2).lower(), text)
+def _split_long_sentences(text: str, rng: random.Random, rate: float = 0.6) -> str:
+    """Split long sentences for rhythm variety."""
+    pieces = re.split(r"(?<=[.!?])\s+", text)
+    new_pieces = []
+    conjunctions = [" and ", " but ", " however, ", " so ", " which ", " because ", " while ", " although "]
+
+    for piece in pieces:
+        words = piece.split()
+        if len(words) >= 15 and rng.random() < rate:
+            splitter = None
+            for conj in conjunctions:
+                idx = piece.lower().find(conj)
+                if 5 <= idx and (len(words) - len(piece[:idx].split())) >= 3:
+                    splitter = (idx, conj)
+                    break
+            if splitter:
+                idx, conj = splitter
+                left = piece[:idx].rstrip()
+                right = piece[idx:].lstrip()
+                if right:
+                    right = right[0].upper() + right[1:]
+                    piece = left + ". " + right
+        new_pieces.append(piece)
+    return " ".join(new_pieces)
 
 
-def humanize(text: str, contraction_rate: float = 0.7, seed: int = None) -> str:
+def _vary_sentence_openings(text: str, rng: random.Random) -> str:
+    """Add varied sentence openings to break uniformity."""
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    new_sentences = []
+
+    for i, sent in enumerate(sentences):
+        # Randomly add a human opener to some sentences
+        if rng.random() < 0.25 and i > 0 and len(sent.split()) > 4:
+            opener = rng.choice(HUMAN_OPENERS + SENTENCE_STARTERS)
+            # Don't double up on already-present openers
+            if not any(sent.lower().startswith(o.lower()[:10]) for o in HUMAN_OPENERS + SENTENCE_STARTERS):
+                sent = opener + " " + sent[0].lower() + sent[1:] if sent else sent
+        new_sentences.append(sent)
+
+    return " ".join(new_sentences)
+
+
+def _add_hedges(text: str, rng: random.Random) -> str:
+    """Add hedging language humans use."""
+    if rng.random() < 0.4:
+        # Add hedge to a random sentence
+        sentences = re.split(r"(?<=[.!?])\s+", text)
+        if len(sentences) > 2:
+            idx = rng.randint(1, len(sentences) - 1)
+            hedge = rng.choice(HUMAN_HEDGES)
+            if not any(h in sentences[idx] for h in HUMAN_HEDGES):
+                sentences[idx] = hedge + " " + sentences[idx][0].lower() + sentences[idx][1:]
+            text = " ".join(sentences)
+    return text
+
+
+def _add_transitions(text: str, rng: random.Random) -> str:
+    """Add human-style transitions between ideas."""
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    if len(sentences) < 3:
+        return text
+
+    new_sentences = [sentences[0]]
+    for i in range(1, len(sentences)):
+        # Occasionally add a transition (but not if one is already present)
+        if rng.random() < 0.18:
+            transition = rng.choice(HUMAN_TRANSITIONS)
+            # Check if sentence already starts with a transition or opener
+            starts_with_transition = any(
+                sentences[i].lower().startswith(t.lower()[:8])
+                for t in HUMAN_TRANSITIONS + HUMAN_OPENERS + SENTENCE_STARTERS
+            )
+            if not starts_with_transition:
+                sentences[i] = transition + " " + sentences[i][0].lower() + sentences[i][1:]
+        new_sentences.append(sentences[i])
+
+    return " ".join(new_sentences)
+
+
+def _replace_with_synonyms(text: str, rng: random.Random) -> str:
+    """Replace common words with synonyms for vocabulary variety."""
+    for word, synonyms in SYNONYMS.items():
+        if rng.random() < 0.3:  # 30% chance to replace each word
+            pattern = re.compile(r"\b" + re.escape(word) + r"\b", flags=re.IGNORECASE)
+            if pattern.search(text):
+                replacement = rng.choice(synonyms)
+                text = pattern.sub(replacement, text, count=1)
+    return text
+
+
+def _inject_personality(text: str, rng: random.Random) -> str:
+    """Add personal touches and personality."""
+    # Occasionally add a rhetorical question
+    if rng.random() < 0.15:
+        sentences = text.split(". ")
+        if len(sentences) > 1:
+            insert_pos = rng.randint(1, len(sentences) - 1)
+            questions = [
+                "Makes sense, right?",
+                "See what I mean?",
+                "Sound familiar?",
+                "You know what I mean?",
+                "Am I right?",
+            ]
+            q = rng.choice(questions)
+            sentences.insert(insert_pos, q)
+            text = ". ".join(sentences)
+
+    # Occasionally add an ending comment
+    if rng.random() < 0.2 and not text.rstrip().endswith("?"):
+        ending = rng.choice(HUMAN_ENDINGS)
+        text = text.rstrip() + " " + ending
+
+    return text
+
+
+def _break_uniform_paragraphs(text: str, rng: random.Random) -> str:
+    """Break uniform paragraph structure."""
+    paragraphs = text.split("\n\n")
+    if len(paragraphs) < 2:
+        return text
+
+    # Occasionally merge or split paragraphs
+    new_paragraphs = []
+    i = 0
+    while i < len(paragraphs):
+        if rng.random() < 0.2 and i + 1 < len(paragraphs):
+            # Merge two paragraphs
+            merged = paragraphs[i] + " " + paragraphs[i + 1]
+            new_paragraphs.append(merged)
+            i += 2
+        else:
+            new_paragraphs.append(paragraphs[i])
+            i += 1
+
+    return "\n\n".join(new_paragraphs)
+
+
+def humanize(text: str, contraction_rate: float = 0.8, seed: int = None) -> str:
+    """Transform AI text into natural human prose.
+
+    Args:
+        text: Input text to humanize
+        contraction_rate: Probability of adding contractions (0.0-1.0)
+        seed: Random seed for reproducible output
+
+    Returns:
+        Humanized text
+    """
+    if not text or not text.strip():
+        return ""
+
     rng = random.Random(seed)
     result = text
 
-    # 1. Apply sentence-level regex transformations (wordy -> plain).
+    # 1. Apply sentence-level regex transformations
     for pattern, replacement in SENTENCE_SWAPS:
         try:
             result = re.sub(pattern, replacement, result, flags=re.IGNORECASE)
         except re.error:
             pass
 
-    # 2. Swap clichés (longest first to avoid partial/overlapping matches).
+    # 2. Swap clichés (longest first)
     for phrase in sorted(DEFAULT_SWAPS, key=len, reverse=True):
         replacement = DEFAULT_SWAPS[phrase]
         result = re.sub(
             re.escape(phrase), lambda m: replacement, result, flags=re.IGNORECASE
         )
 
-    # Clean any accidental "of of", "in in", "to to", "and and" collisions.
+    # Clean duplicate prepositions
     result = re.sub(r"\b(of|in|on|to|for|with|and)\s+(\1)\b", r"\1", result, flags=re.IGNORECASE)
 
-    # 3. Replace / trim filler words for a plainer tone.
+    # 3. Replace filler words
     for filler, replacement in sorted(
         FILLER_REPLACEMENTS.items(), key=lambda kv: len(kv[0]), reverse=True
     ):
         pat = re.compile(r"\b" + re.escape(filler) + r"\b", flags=re.IGNORECASE)
         result = pat.sub(replacement, result)
-    # Clean up accidental "of of", "in in", "to to" collisions and double spaces.
+
+    # Clean up duplicates and spaces
     result = re.sub(r"\b(of|in|on|to|for|with|and|that)\s+(\1)\b", r"\1", result, flags=re.IGNORECASE)
     result = re.sub(r"\s{2,}", " ", result).strip()
-    # Fix awkward leading-space leftovers and repeated spaces around punctuation.
     result = re.sub(r"\s+([,.!?;:])", r"\1", result)
 
-    # 4. Add contractions probabilistically.
+    # 4. Add contractions
     for full, contracted in CONTRACTION_MAP:
         if rng.random() <= contraction_rate:
             result = re.sub(
@@ -378,38 +583,42 @@ def humanize(text: str, contraction_rate: float = 0.7, seed: int = None) -> str:
                 flags=re.IGNORECASE,
             )
 
-    # 5. Split long sentences for rhythm variety.
-    pieces = re.split(r"(?<=[.!?])\s+", result)
-    new_pieces = []
-    for piece in pieces:
-        words = piece.split()
-        if len(words) >= 18 and rng.random() < 0.5:
-            splitter = None
-            for conj in _SPLIT_CONJUNCTIONS:
-                idx = piece.lower().find(conj)
-                if 6 <= idx and (len(words) - len(piece[:idx].split())) >= 4:
-                    splitter = (idx, conj)
-                    break
-            if splitter:
-                idx, conj = splitter
-                left = piece[:idx].rstrip()
-                right = piece[idx:].lstrip()
-                # Capitalize the continuation.
-                right = right[0].upper() + right[1:]
-                piece = left + ". " + right
-        new_pieces.append(piece)
-    result = " ".join(new_pieces)
+    # 5. Split long sentences
+    result = _split_long_sentences(result, rng, rate=0.55)
 
-    # 6. Fix sentence-start capitalization after any swaps/splits.
+    # 6. Vary sentence openings
+    result = _vary_sentence_openings(result, rng)
+
+    # 7. Add hedging
+    result = _add_hedges(result, rng)
+
+    # 8. Add transitions
+    result = _add_transitions(result, rng)
+
+    # 9. Replace with synonyms for variety
+    result = _replace_with_synonyms(result, rng)
+
+    # 10. Inject personality
+    result = _inject_personality(result, rng)
+
+    # 11. Fix sentence-start capitalization
     result = _fix_sentence_starts(result)
-    # Ensure the very first character of the document is capitalized too.
+
+    # 12. Final cleanup - fix any remaining awkward phrasing
+    result = re.sub(r"\bin the conclude\b", "to wrap up", result, flags=re.IGNORECASE)
+    result = re.sub(r"\bin conclude\b", "to wrap up", result, flags=re.IGNORECASE)
+    result = re.sub(r"\bthe conclude\b", "the wrap-up", result, flags=re.IGNORECASE)
+    result = re.sub(r"\s{2,}", " ", result).strip()
+
+    # Ensure first character is capitalized
     if result and result[0].islower():
         result = result[0].upper() + result[1:]
 
     return result.strip()
 
 
-def humanize_with_scores(text: str, contraction_rate: float = 0.7, seed: int = None):
+def humanize_with_scores(text: str, contraction_rate: float = 0.8, seed: int = None):
+    """Humanize text and return before/after detection scores."""
     from .detector import detect
 
     before = detect(text)
@@ -419,4 +628,9 @@ def humanize_with_scores(text: str, contraction_rate: float = 0.7, seed: int = N
         "result": out,
         "score_before": before.score,
         "score_after": after.score,
+        "improvement": round(before.score - after.score, 1),
+        "verdict_before": before.verdict,
+        "verdict_after": after.verdict,
+        "ai_model_before": before.ai_model_guess,
+        "checked_with": before.checked_with,
     }
